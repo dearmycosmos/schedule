@@ -1,0 +1,2116 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="haven">
+  <title>지금 할 일 — ADHD 우선순위 &amp; 캘린더 플래너</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600&family=Hanken+Grotesk:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js" defer></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* 1. Haven tokens */
+      --background: #f5f6f5;
+      --surface-container-low: #ffffff;
+      --surface-container: #e3ebe2;
+      --surface-container-high: #dbe2dd;
+
+      --on-surface: #23272a;
+      --on-surface-variant: #5c6468;
+
+      --outline: #c9d0cc;
+      --outline-variant: #dde2df;
+
+      --primary: #3c5a6e;
+      --primary-hover: #2d4657;
+      --on-primary: #ffffff;
+      --primary-container: #e2e9ee;
+      --on-primary-container: #2a4152;
+      --secondary: #435c47;
+      --tertiary: #5f7c63;
+      --error: #a63d32;
+      --error-container: #f5e6e4;
+      --on-error: #ffffff;
+
+      --data-1: #3c5a6e;
+      --data-2: #5f7c63;
+      --data-3: #a8694a;
+      --data-4: #8a7a68;
+      --data-context: #c3cac6;
+
+      /* 2. Korean-friendly font stack (Noto Sans KR first, then Haven voices) */
+      --font-headline: 'Noto Sans KR', 'Outfit', sans-serif;
+      --font-body: 'Noto Sans KR', 'Hanken Grotesk', sans-serif;
+      --font-label: 'Noto Sans KR', 'Outfit', sans-serif;
+
+      /* Shape */
+      --rounded: 0.375rem;
+      --rounded-lg: 0.5rem;
+      --rounded-full: 9999px;
+
+      /* Style effects (Haven: zero shadows) */
+      --hairline: 1px solid var(--outline-variant);
+      --hairline-control: 1px solid var(--outline);
+      --elevation: none;
+
+      /* 3. Shared tokens */
+      --positive: #435c47;
+      --positive-container: #e3ebe2;
+      --warning: #854b18;
+      --warning-container: #f6ede2;
+      --focus: #3c5a6e;
+
+      /* Focused Tool type scale */
+      --display-size: clamp(1.625rem, 1.35rem + 1.1vw, 2.125rem);
+      --headline-size: clamp(1.1875rem, 1.08rem + 0.45vw, 1.375rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.2vw, 1.125rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+      -webkit-tap-highlight-color: transparent;
+    }
+    header { position: static !important; }
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-lg);
+      padding: var(--space-lg) var(--space-md) var(--space-2xl);
+      max-width: 720px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Haven Typography */
+    .headline {
+      font-family: var(--font-headline);
+      font-weight: 400;
+      letter-spacing: 0;
+      line-height: 1.2;
+      color: var(--on-surface);
+      margin: 0;
+    }
+    .headline b, .headline strong {
+      font-weight: 600;
+    }
+    .app-title {
+      font-size: var(--display-size);
+    }
+    .section-title {
+      font-size: var(--headline-size);
+    }
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: 0;
+      text-transform: none;
+      color: var(--on-surface-variant);
+    }
+    .caption-sage {
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      font-weight: 500;
+      color: var(--secondary);
+      margin: var(--space-xs) 0 0;
+    }
+
+    /* Hairline Panel */
+    .panel {
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      box-shadow: var(--elevation);
+      padding: var(--space-md) var(--space-lg);
+    }
+
+    /* Header */
+    .app-header {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      padding-bottom: var(--space-sm);
+    }
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-sm);
+    }
+    .header-meta {
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Status Summary Grid (2 asymmetric tiles) */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: var(--space-md);
+    }
+    .stat-panel {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      padding: var(--space-md);
+    }
+    .stat-value-row {
+      display: flex;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+    .stat-value {
+      font-family: var(--font-headline);
+      font-size: clamp(1.375rem, 1.2rem + 0.8vw, 1.75rem);
+      font-weight: 500;
+      line-height: 1.15;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+    }
+    .stat-unit {
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      font-weight: 500;
+    }
+
+    /* Navigation Tabs (Haven: active slate with 2px underline) */
+    .view-nav {
+      display: flex;
+      gap: var(--space-sm);
+      border-bottom: var(--hairline);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .view-nav::-webkit-scrollbar { display: none; }
+    .nav-tab {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      color: var(--on-surface-variant);
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color var(--dur-micro) var(--ease-in-out),
+                  background-color var(--dur-micro) var(--ease-in-out);
+    }
+    .nav-tab:hover {
+      color: var(--on-surface);
+      background-color: var(--surface-container-high);
+    }
+    .nav-tab[aria-selected="true"] {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+      font-weight: 600;
+    }
+    .tab-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 1.35rem;
+      height: 1.35rem;
+      padding: 0 var(--space-xs);
+      border-radius: var(--rounded-full);
+      background: var(--surface-container);
+      color: var(--secondary);
+      font-size: var(--label-size);
+      font-variant-numeric: tabular-nums;
+    }
+    .nav-tab[aria-selected="true"] .tab-count {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      font-weight: 500;
+      line-height: 1.2;
+      cursor: pointer;
+      border: var(--hairline-control);
+      background: transparent;
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-in-out),
+                  color var(--dur-micro) var(--ease-in-out);
+    }
+    .btn:hover:not(:disabled) {
+      background-color: var(--surface-container-high);
+    }
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border: 1px solid var(--primary);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+    .btn-full {
+      width: 100%;
+      min-height: 48px;
+    }
+    .btn-sm {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      font-size: var(--label-size);
+    }
+    .btn-danger-outline {
+      color: var(--error);
+      border-color: var(--outline);
+    }
+    .btn-danger-outline:hover:not(:disabled) {
+      background-color: var(--error-container);
+    }
+
+    /* Quick-Add Accordion & Form */
+    .composer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .composer-toggle {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 48px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container-low);
+      border: var(--hairline-control);
+      border-radius: var(--rounded-lg);
+      color: var(--on-surface);
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-in-out);
+    }
+    .composer-toggle:hover {
+      background-color: var(--surface-container-high);
+    }
+    .composer-toggle-left {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      color: var(--primary);
+      font-weight: 600;
+    }
+    .composer-body {
+      margin-top: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .composer-body[hidden] {
+      display: none;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .field-label {
+      font-size: var(--label-size);
+      font-weight: 500;
+      color: var(--on-surface-variant);
+    }
+    .field-hint {
+      font-size: var(--label-size);
+      color: var(--secondary);
+    }
+    .input-control {
+      width: 100%;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container-low);
+      border: var(--hairline-control);
+      border-radius: var(--rounded);
+      color: var(--on-surface);
+      transition: box-shadow var(--dur-micro) var(--ease-in-out);
+    }
+    .input-control:focus {
+      outline: 2px solid var(--focus);
+      outline-offset: 0;
+      box-shadow: 0 0 0 3px var(--primary-container);
+    }
+    .input-control.is-error {
+      box-shadow: 0 0 0 2px var(--error);
+    }
+    .form-error {
+      font-size: var(--label-size);
+      color: var(--error);
+      font-weight: 500;
+      margin: 0;
+    }
+    .form-error[hidden] { display: none; }
+
+    /* One-hand Quick Chips */
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+    .chip-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      border: var(--hairline-control);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      font-size: var(--label-size);
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-in-out),
+                  color var(--dur-micro) var(--ease-in-out);
+    }
+    .chip-btn:hover {
+      background-color: var(--surface-container-high);
+    }
+    .chip-btn[aria-pressed="true"] {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+
+    .datetime-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr);
+      gap: var(--space-sm);
+      align-items: end;
+    }
+
+    .duration-custom-row {
+      display: flex;
+      align-items: flex-end;
+      gap: var(--space-sm);
+      margin-top: var(--space-xs);
+    }
+    .duration-custom-row .input-control {
+      max-width: 140px;
+    }
+
+    /* Feedback Banner */
+    .status-toast {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      background: var(--surface-container);
+      color: var(--secondary);
+      font-size: var(--label-size);
+      font-weight: 500;
+      border: var(--hairline);
+    }
+    .status-toast[hidden] { display: none; }
+
+    /* Task Cards & Lists */
+    .view-section[hidden] { display: none; }
+    .view-section {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .section-header-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .task-card {
+      display: grid;
+      grid-template-columns: 44px minmax(0, 1fr) 44px;
+      align-items: start;
+      gap: var(--space-sm);
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      transition: opacity var(--dur-short) var(--ease-out),
+                  transform var(--dur-short) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-in-out);
+    }
+    .task-card.is-completing {
+      opacity: 0.35;
+      transform: translateX(8px);
+    }
+    .task-card.is-done {
+      background: var(--background);
+      opacity: 0.85;
+    }
+
+    /* Touch Checkbox (44x44 target) */
+    .check-btn {
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      border: 0;
+      cursor: pointer;
+      border-radius: var(--rounded);
+    }
+    .check-btn:hover .check-box {
+      background-color: var(--surface-container-high);
+    }
+    .check-box {
+      width: 24px;
+      height: 24px;
+      border-radius: var(--rounded);
+      border: 2px solid var(--outline);
+      background: var(--surface-container-low);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--on-primary);
+      transition: background-color var(--dur-micro) var(--ease-in-out),
+                  border-color var(--dur-micro) var(--ease-in-out);
+    }
+    .check-btn[aria-checked="true"] .check-box {
+      background: var(--secondary);
+      border-color: var(--secondary);
+      color: var(--on-primary);
+    }
+
+    .task-body {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      padding-top: 2px;
+    }
+    .task-badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      padding: 2px var(--space-sm);
+      border-radius: var(--rounded-full);
+      font-size: var(--label-size);
+      font-weight: 500;
+      line-height: 1.4;
+    }
+    .badge-urgent {
+      background: var(--error-container);
+      color: var(--error);
+      font-weight: 600;
+    }
+    .badge-soon {
+      background: var(--warning-container);
+      color: var(--warning);
+      font-weight: 600;
+    }
+    .badge-safe {
+      background: var(--positive-container);
+      color: var(--positive);
+    }
+    .badge-category {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .badge-dday {
+      background: var(--background);
+      color: var(--on-surface);
+      border: var(--hairline);
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+
+    .task-title {
+      font-size: var(--subhead-size);
+      font-weight: 500;
+      color: var(--on-surface);
+      line-height: 1.4;
+      margin: 0;
+    }
+    .task-card.is-done .task-title {
+      text-decoration: line-through;
+      color: var(--on-surface-variant);
+    }
+
+    .task-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      font-variant-numeric: tabular-nums;
+    }
+    .task-meta-item {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    .icon-action-btn {
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      border: 0;
+      border-radius: var(--rounded);
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-in-out),
+                  color var(--dur-micro) var(--ease-in-out);
+    }
+    .icon-action-btn:hover {
+      background: var(--error-container);
+      color: var(--error);
+    }
+
+    /* Today Focus Hero (single sage-mist panel allowed in Haven) */
+    .focus-hero {
+      background: var(--surface-container);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .focus-hero-label {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-size: var(--label-size);
+      font-weight: 600;
+      color: var(--secondary);
+    }
+    .focus-hero-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 600;
+      color: var(--on-surface);
+      margin: 0;
+      line-height: 1.3;
+    }
+    .focus-hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Monthly Calendar */
+    .cal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+    .cal-nav-group {
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .cal-month-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 500;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+      margin: 0;
+    }
+    .cal-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: var(--space-xs);
+      margin-bottom: var(--space-xs);
+      text-align: center;
+    }
+    .cal-weekday {
+      font-size: var(--label-size);
+      font-weight: 500;
+      color: var(--on-surface-variant);
+      padding: var(--space-xs) 0;
+    }
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: var(--space-xs);
+    }
+    .cal-day {
+      min-height: 48px;
+      padding: var(--space-xs);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      border-radius: var(--rounded);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--on-surface);
+      cursor: pointer;
+      font-variant-numeric: tabular-nums;
+      transition: background-color var(--dur-micro) var(--ease-in-out);
+    }
+    .cal-day:hover:not(:disabled) {
+      background-color: var(--surface-container-high);
+    }
+    .cal-day.is-outside {
+      color: var(--on-surface-variant);
+      opacity: 0.45;
+    }
+    .cal-day.is-today {
+      border-color: var(--outline);
+      font-weight: 600;
+    }
+    .cal-day.is-selected {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+    .cal-day-num {
+      font-size: var(--body-size);
+      line-height: 1.2;
+    }
+    .cal-dots {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      min-height: 8px;
+    }
+    .cal-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: var(--rounded-full);
+    }
+    .cal-dot.urgent { background: var(--error); }
+    .cal-dot.soon { background: var(--warning); }
+    .cal-dot.safe { background: var(--tertiary); }
+
+    .cal-selected-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    /* Empty State */
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      padding: var(--space-lg);
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+    }
+    .empty-title {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .empty-desc {
+      margin: 0;
+      color: var(--on-surface-variant);
+      max-width: 55ch;
+    }
+    .empty-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      margin-top: var(--space-xs);
+    }
+
+    /* Completed Drawer */
+    .completed-section {
+      border-top: var(--hairline);
+      padding-top: var(--space-lg);
+      margin-top: var(--space-sm);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .completed-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    /* Footer & Methodology Note */
+    .app-footer {
+      border-top: var(--hairline);
+      padding-top: var(--space-lg);
+      margin-top: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      color: var(--on-surface-variant);
+      font-size: var(--label-size);
+    }
+    .footer-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+    .method-note {
+      margin: 0;
+      line-height: 1.6;
+      max-width: 65ch;
+    }
+
+    /* Consistent icon sizing */
+    .btn svg,
+    .composer-toggle svg,
+    .icon-action-btn svg {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+    .check-box svg {
+      width: 15px;
+      height: 15px;
+      stroke-width: 2.5;
+    }
+    .task-meta-item svg,
+    .focus-hero-label svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md) var(--space-sm) var(--space-2xl);
+        gap: var(--space-md);
+      }
+      .panel {
+        padding: var(--space-md);
+      }
+      .summary-grid {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: var(--space-sm);
+      }
+      .datetime-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .cal-day {
+        min-height: 44px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-grid">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-top">
+        <div>
+          <h1 class="headline app-title">지금 <strong>가장 먼저</strong> 할 일</h1>
+          <p class="caption-sage" id="today-date-label">불러오는 중…</p>
+        </div>
+        <span class="header-meta" id="sync-status-label">자동 저장 준비됨</span>
+      </div>
+    </header>
+
+    <!-- Current State Summary -->
+    <section class="summary-grid" aria-label="오늘 진행 현황">
+      <div class="panel stat-panel">
+        <span class="label">즉시 착수 · 마감 임박</span>
+        <div class="stat-value-row">
+          <span class="stat-value" id="stat-urgent-count">0</span>
+          <span class="stat-unit">건</span>
+        </div>
+        <span class="field-hint" id="stat-urgent-sub">여유 시간 자동 계산</span>
+      </div>
+      <div class="panel stat-panel">
+        <span class="label">오늘 할 일 · 완료</span>
+        <div class="stat-value-row">
+          <span class="stat-value" id="stat-today-ratio">0 / 0</span>
+        </div>
+        <span class="field-hint" id="stat-total-active">전체 남은 일 0건</span>
+      </div>
+    </section>
+
+    <!-- Quick-Add Task Composer -->
+    <section class="panel" aria-label="새 할 일 추가">
+      <button
+        type="button"
+        class="composer-toggle"
+        id="composer-toggle-btn"
+        aria-expanded="true"
+        aria-controls="composer-form"
+        onclick="toggleComposer()"
+      >
+        <span class="composer-toggle-left">
+          <i data-lucide="plus-circle" aria-hidden="true"></i>
+          <span>새 할 일 10초 만에 추가하기</span>
+        </span>
+        <span class="label" id="composer-toggle-hint">접기</span>
+      </button>
+
+      <form id="composer-form" class="composer-body" onsubmit="handleAddTask(event)" novalidate>
+        <div class="field-group">
+          <span class="field-label">과목 / 카테고리</span>
+          <div class="chip-row" id="category-chips" role="group" aria-label="카테고리 선택">
+            <button type="button" class="chip-btn" data-cat="과제·시험" aria-pressed="true" onclick="selectCategory('과제·시험', this)">과제·시험</button>
+            <button type="button" class="chip-btn" data-cat="전공·수업" aria-pressed="false" onclick="selectCategory('전공·수업', this)">전공·수업</button>
+            <button type="button" class="chip-btn" data-cat="업무·회의" aria-pressed="false" onclick="selectCategory('업무·회의', this)">업무·회의</button>
+            <button type="button" class="chip-btn" data-cat="생활·루틴" aria-pressed="false" onclick="selectCategory('생활·루틴', this)">생활·루틴</button>
+            <button type="button" class="chip-btn" data-cat="기타" aria-pressed="false" onclick="selectCategory('기타', this)">기타</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="input-title">할 일 제목</label>
+          <input
+            type="text"
+            id="input-title"
+            class="input-control"
+            maxlength="80"
+            autocomplete="off"
+            placeholder="예: 통계학 레포트 초안 작성"
+          >
+          <p class="form-error" id="title-error" hidden>할 일 제목을 입력해 주세요. 짧게 적어도 괜찮습니다.</p>
+        </div>
+
+        <div class="field-group">
+          <span class="field-label">마감 날짜 빠른 선택</span>
+          <div class="chip-row" role="group" aria-label="마감 날짜 빠른 선택">
+            <button type="button" class="chip-btn" data-offset="0" aria-pressed="true" onclick="applyQuickDate(0, this)">오늘</button>
+            <button type="button" class="chip-btn" data-offset="1" aria-pressed="false" onclick="applyQuickDate(1, this)">내일</button>
+            <button type="button" class="chip-btn" data-offset="2" aria-pressed="false" onclick="applyQuickDate(2, this)">모레</button>
+            <button type="button" class="chip-btn" data-offset="7" aria-pressed="false" onclick="applyQuickDate(7, this)">다음 주</button>
+          </div>
+        </div>
+
+        <div class="datetime-grid">
+          <div class="field-group">
+            <label class="field-label" for="input-date">마감 날짜</label>
+            <input type="date" id="input-date" class="input-control" onchange="clearQuickDateSelection()">
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="input-time">마감 시각</label>
+            <input type="time" id="input-time" class="input-control" value="23:59">
+          </div>
+        </div>
+
+        <div class="field-group">
+          <span class="field-label">예상 소요 시간 (선택 — 미입력 시 30분으로 자동 계산)</span>
+          <div class="chip-row" role="group" aria-label="예상 소요 시간 선택">
+            <button type="button" class="chip-btn" data-mins="15" aria-pressed="false" onclick="selectDuration(15, this)">15분</button>
+            <button type="button" class="chip-btn" data-mins="30" aria-pressed="true" onclick="selectDuration(30, this)">30분</button>
+            <button type="button" class="chip-btn" data-mins="60" aria-pressed="false" onclick="selectDuration(60, this)">1시간</button>
+            <button type="button" class="chip-btn" data-mins="120" aria-pressed="false" onclick="selectDuration(120, this)">2시간</button>
+            <button type="button" class="chip-btn" data-mins="0" aria-pressed="false" onclick="selectDuration(0, this)">모름</button>
+          </div>
+          <div class="duration-custom-row">
+            <div class="field-group">
+              <label class="field-label" for="input-duration">직접 입력 (분)</label>
+              <input type="number" id="input-duration" class="input-control" min="5" max="720" step="5" value="30" oninput="onCustomDurationInput()">
+            </div>
+            <span class="field-hint" id="duration-preview-hint">30분 기준으로 여유 시간 산정</span>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-full">
+          <i data-lucide="sparkles" aria-hidden="true"></i>
+          <span>우선순위 자동 계산해 추가</span>
+        </button>
+      </form>
+    </section>
+
+    <div class="status-toast" id="status-toast" role="status" aria-live="polite" hidden>
+      <span id="status-toast-text"></span>
+    </div>
+
+    <!-- Main Navigation Tabs -->
+    <nav class="view-nav" role="tablist" aria-label="화면 전환">
+      <button type="button" class="nav-tab" role="tab" id="tab-priority" aria-selected="true" onclick="switchView('priority')">
+        <span>우선순위 목록</span>
+        <span class="tab-count" id="count-priority">0</span>
+      </button>
+      <button type="button" class="nav-tab" role="tab" id="tab-today" aria-selected="false" onclick="switchView('today')">
+        <span>오늘의 집중</span>
+        <span class="tab-count" id="count-today">0</span>
+      </button>
+      <button type="button" class="nav-tab" role="tab" id="tab-calendar" aria-selected="false" onclick="switchView('calendar')">
+        <span>월간 캘린더</span>
+        <span class="tab-count" id="count-calendar">0</span>
+      </button>
+    </nav>
+
+    <!-- View 1: Priority List -->
+    <section id="view-priority" class="view-section" role="tabpanel" aria-labelledby="tab-priority">
+      <div class="section-header-row">
+        <h2 class="headline section-title">지금 <strong>먼저 할 일</strong> 순서</h2>
+        <span class="label">최소 여유 시간(Least Slack Time) 자동 정렬</span>
+      </div>
+
+      <div id="priority-empty" class="empty-state" hidden>
+        <p class="empty-title">아직 등록된 할 일이 없습니다</p>
+        <p class="empty-desc">중요도를 고민할 필요 없이 마감과 예상 시간만 적으면 지금 당장 시작할 일부터 자동으로 맨 위에 놓입니다.</p>
+        <div class="empty-actions">
+          <button type="button" class="btn btn-primary" onclick="focusNewTaskInput()">첫 할 일 입력하기</button>
+          <button type="button" class="btn" onclick="loadSampleTasks()">예시 일정 4건 불러오기</button>
+        </div>
+      </div>
+
+      <ul id="priority-list" class="task-list" aria-live="polite"></ul>
+
+      <!-- Completed Tasks Section -->
+      <div class="completed-section" id="completed-section" hidden>
+        <div class="completed-toggle">
+          <button type="button" class="btn btn-sm" id="toggle-completed-btn" aria-expanded="false" onclick="toggleCompletedList()">
+            <i data-lucide="check-circle-2" aria-hidden="true"></i>
+            <span id="completed-count-label">완료한 일 (0)</span>
+          </button>
+          <button type="button" class="btn btn-sm btn-danger-outline" id="clear-completed-btn" onclick="clearCompletedTasks(this)">
+            완료 목록 비우기
+          </button>
+        </div>
+        <ul id="completed-list" class="task-list" hidden></ul>
+      </div>
+    </section>
+
+    <!-- View 2: Today Focus -->
+    <section id="view-today" class="view-section" role="tabpanel" aria-labelledby="tab-today" hidden>
+      <div class="section-header-row">
+        <h2 class="headline section-title"><strong>오늘의 집중</strong> 목록</h2>
+        <span class="label">오늘 마감 및 기한 초과 항목</span>
+      </div>
+
+      <div id="today-focus-hero" class="focus-hero" hidden>
+        <span class="focus-hero-label">
+          <i data-lucide="target" aria-hidden="true"></i>
+          <span>지금 바로 시작할 1순위</span>
+        </span>
+        <h3 class="focus-hero-title" id="hero-task-title"></h3>
+        <div class="focus-hero-meta" id="hero-task-meta"></div>
+        <div>
+          <button type="button" class="btn btn-primary btn-full" id="hero-complete-btn" onclick="completeHeroTask()">
+            <i data-lucide="check" aria-hidden="true"></i>
+            <span>이 작업 완료하기</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="today-empty" class="empty-state" hidden>
+        <p class="empty-title">오늘 마감되는 남은 일이 없습니다</p>
+        <p class="empty-desc">오늘 일정을 모두 끝냈거나 여유가 있습니다. 전체 우선순위 탭에서 다음 일정을 확인해 보세요.</p>
+        <div class="empty-actions">
+          <button type="button" class="btn btn-primary" onclick="openComposerForDate(getTodayStr())">오늘 할 일 추가하기</button>
+          <button type="button" class="btn" onclick="switchView('priority')">전체 목록 보기</button>
+        </div>
+      </div>
+
+      <ul id="today-list" class="task-list"></ul>
+    </section>
+
+    <!-- View 3: Monthly Calendar -->
+    <section id="view-calendar" class="view-section" role="tabpanel" aria-labelledby="tab-calendar" hidden>
+      <div class="panel">
+        <div class="cal-header">
+          <h2 class="cal-month-title" id="cal-month-label">2026년 11월</h2>
+          <div class="cal-nav-group">
+            <button type="button" class="btn btn-sm" onclick="jumpCalendarToday()">오늘</button>
+            <button type="button" class="icon-action-btn" aria-label="이전 달" onclick="shiftCalendarMonth(-1)">
+              <i data-lucide="chevron-left" aria-hidden="true"></i>
+            </button>
+            <button type="button" class="icon-action-btn" aria-label="다음 달" onclick="shiftCalendarMonth(1)">
+              <i data-lucide="chevron-right" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="cal-weekdays" aria-hidden="true">
+          <span class="cal-weekday">일</span>
+          <span class="cal-weekday">월</span>
+          <span class="cal-weekday">화</span>
+          <span class="cal-weekday">수</span>
+          <span class="cal-weekday">목</span>
+          <span class="cal-weekday">금</span>
+          <span class="cal-weekday">토</span>
+        </div>
+
+        <div class="cal-grid" id="cal-grid" role="grid" aria-label="월간 달력"></div>
+      </div>
+
+      <div class="cal-selected-header">
+        <h3 class="headline section-title" id="cal-selected-title">선택한 날짜의 일정</h3>
+        <button type="button" class="btn btn-sm btn-primary" onclick="openComposerForSelectedDate()">
+          <i data-lucide="plus" aria-hidden="true"></i>
+          <span>이 날짜에 추가</span>
+        </button>
+      </div>
+
+      <div id="cal-day-empty" class="empty-state" hidden>
+        <p class="empty-title">이 날짜에 예정된 할 일이 없습니다</p>
+        <p class="empty-desc">달력의 다른 날짜를 누르거나 위 버튼을 눌러 이 날짜에 마감을 등록하세요.</p>
+      </div>
+
+      <ul id="cal-day-list" class="task-list"></ul>
+    </section>
+
+    <!-- Grounded Methodology & Utility Footer -->
+    <footer class="app-footer">
+      <p class="method-note">
+        <strong>자동 우선순위 원리:</strong> 모든 작업이 똑같이 급해 보이는 선택 마비(Choice Paralysis)를 줄이기 위해, 운영체제 및 생산 스케줄링의 <strong>최소 여유 시간(Least Slack Time = 마감까지 남은 시간 − 예상 소요 시간)</strong>과 <strong>최소 마감 기한(EDD)</strong> 규칙을 적용해 지금 착수해야 할 일부터 정렬합니다.
+      </p>
+      <div class="footer-actions">
+        <button type="button" class="btn btn-sm" onclick="loadSampleTasks()">예시 일정 추가</button>
+        <button type="button" class="btn btn-sm" onclick="exportTasksCsv()">CSV 내보내기</button>
+        <button type="button" class="btn btn-sm btn-danger-outline" id="reset-all-btn" onclick="resetAllData(this)">전체 초기화</button>
+      </div>
+    </footer>
+  </div>
+
+  <api-shim></api-shim>
+  <script>
+    var appState = {
+      tasks: [],
+      activeView: 'priority',
+      composerOpen: true,
+      completedExpanded: false,
+      selectedCategory: '과제·시험',
+      selectedDuration: 30,
+      calYear: 2026,
+      calMonth: 10,
+      selectedDate: ''
+    };
+
+    var heroTaskId = null;
+    var toastTimerId = null;
+
+    function pad2(n) {
+      return n < 10 ? `0${n}` : `${n}`;
+    }
+
+    function formatDateKey(dateObj) {
+      return `${dateObj.getFullYear()}-${pad2(dateObj.getMonth() + 1)}-${pad2(dateObj.getDate())}`;
+    }
+
+    function getTodayStr() {
+      return formatDateKey(new Date());
+    }
+
+    function parseDateKey(dateStr) {
+      var parts = (dateStr || getTodayStr()).split('-');
+      return {
+        year: parseInt(parts[0], 10),
+        month: parseInt(parts[1], 10) - 1,
+        day: parseInt(parts[2], 10)
+      };
+    }
+
+    function getKoreanDateDisplay(dateObj) {
+      var days = [`일`, `월`, `화`, `수`, `목`, `금`, `토`];
+      return `${dateObj.getFullYear()}년 ${dateObj.getMonth() + 1}월 ${dateObj.getDate()}일 ${days[dateObj.getDay()]}요일`;
+    }
+
+    function formatShortDateTime(dateStr, timeStr) {
+      var p = parseDateKey(dateStr);
+      var t = (timeStr || `23:59`).split(':');
+      var hh = parseInt(t[0], 10);
+      var mm = parseInt(t[1], 10);
+      var ampm = hh < 12 ? `오전` : `오후`;
+      var h12 = hh % 12;
+      if (h12 === 0) h12 = 12;
+      return `${p.month + 1}월 ${p.day}일 ${ampm} ${h12}:${pad2(mm)}`;
+    }
+
+    function formatDurationMinutes(mins) {
+      if (mins < 60) return `${mins}분`;
+      var h = Math.floor(mins / 60);
+      var m = mins % 60;
+      return m > 0 ? `${h}시간 ${m}분` : `${h}시간`;
+    }
+
+    function formatSlackMs(ms) {
+      var absMins = Math.max(1, Math.round(Math.abs(ms) / 60000));
+      if (absMins < 60) return `${absMins}분`;
+      var hours = Math.floor(absMins / 60);
+      var remMins = absMins % 60;
+      if (hours < 24) {
+        return remMins > 0 ? `${hours}시간 ${remMins}분` : `${hours}시간`;
+      }
+      var days = Math.floor(hours / 24);
+      var remHours = hours % 24;
+      return remHours > 0 ? `${days}일 ${remHours}시간` : `${days}일`;
+    }
+
+    function computePriorityMetrics(task, nowMs, todayStartMs, todayStr) {
+      var p = parseDateKey(task.dueDate);
+      var t = (task.dueTime || `23:59`).split(':');
+      var dueObj = new Date(p.year, p.month, p.day, parseInt(t[0], 10), parseInt(t[1], 10), 0, 0);
+      var dueMs = dueObj.getTime();
+      var remainingMs = dueMs - nowMs;
+      var estMins = task.durationMinutes > 0 ? task.durationMinutes : 30;
+      var durationMs = estMins * 60000;
+      var slackMs = remainingMs - durationMs;
+      var criticalRatio = remainingMs / Math.max(durationMs, 60000);
+
+      var dueDayStartMs = new Date(p.year, p.month, p.day).getTime();
+      var dayDiff = Math.round((dueDayStartMs - todayStartMs) / 86400000);
+
+      var ddayText = ``;
+      if (remainingMs < 0) {
+        ddayText = dayDiff < 0 ? `D+${Math.abs(dayDiff)} 지남` : `시간 초과`;
+      } else if (dayDiff === 0) {
+        ddayText = `D-Day`;
+      } else if (dayDiff > 0) {
+        ddayText = `D-${dayDiff}`;
+      } else {
+        ddayText = `기한 지남`;
+      }
+
+      var level = `safe`;
+      var badgeText = `🌱 여유 있음`;
+      var threeHoursMs = 3 * 3600 * 1000;
+      var twentyFourHoursMs = 24 * 3600 * 1000;
+
+      if (slackMs <= threeHoursMs || remainingMs <= 0) {
+        level = `urgent`;
+        badgeText = `🚨 즉시 착수`;
+      } else if (slackMs <= twentyFourHoursMs || task.dueDate === todayStr) {
+        level = `soon`;
+        badgeText = `⚠️ 마감 임박`;
+      }
+
+      var slackText = ``;
+      if (remainingMs <= 0) {
+        slackText = `마감 경과 · 즉시 처리 필요`;
+      } else if (slackMs <= 0) {
+        slackText = `여유 부족 (${formatSlackMs(slackMs)} 초과)`;
+      } else {
+        slackText = `여유 ${formatSlackMs(slackMs)}`;
+      }
+
+      return {
+        dueMs: dueMs,
+        remainingMs: remainingMs,
+        slackMs: slackMs,
+        criticalRatio: criticalRatio,
+        dayDiff: dayDiff,
+        ddayText: ddayText,
+        level: level,
+        badgeText: badgeText,
+        slackText: slackText,
+        estMins: estMins
+      };
+    }
+
+    function getSortedActiveTasks() {
+      var now = new Date();
+      var nowMs = now.getTime();
+      var todayStartMs = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      var todayStr = formatDateKey(now);
+
+      return appState.tasks
+        .filter(function (t) { return !t.completed; })
+        .map(function (t) {
+          return {
+            task: t,
+            metrics: computePriorityMetrics(t, nowMs, todayStartMs, todayStr)
+          };
+        })
+        .sort(function (a, b) {
+          if (a.metrics.slackMs !== b.metrics.slackMs) {
+            return a.metrics.slackMs - b.metrics.slackMs;
+          }
+          if (a.metrics.dueMs !== b.metrics.dueMs) {
+            return a.metrics.dueMs - b.metrics.dueMs;
+          }
+          return a.metrics.criticalRatio - b.metrics.criticalRatio;
+        });
+    }
+
+    async function persistState() {
+      var label = document.getElementById('sync-status-label');
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === 'function') {
+          await window.notebookAppApi.setAppState(appState);
+          if (label) label.textContent = `저장됨`;
+        }
+      } catch (e) {
+        if (label) label.textContent = `저장 대기 중`;
+      }
+    }
+
+    function showToast(message) {
+      var toast = document.getElementById('status-toast');
+      var textEl = document.getElementById('status-toast-text');
+      if (!toast || !textEl) return;
+      textEl.textContent = message;
+      toast.hidden = false;
+      if (toastTimerId) clearTimeout(toastTimerId);
+      toastTimerId = setTimeout(function () {
+        toast.hidden = true;
+      }, 2800);
+    }
+
+    function toggleComposer(forceOpen) {
+      var form = document.getElementById('composer-form');
+      var btn = document.getElementById('composer-toggle-btn');
+      var hint = document.getElementById('composer-toggle-hint');
+      if (!form || !btn || !hint) return;
+      var nextOpen = typeof forceOpen === 'boolean' ? forceOpen : !appState.composerOpen;
+      appState.composerOpen = nextOpen;
+      form.hidden = !nextOpen;
+      btn.setAttribute('aria-expanded', nextOpen ? 'true' : 'false');
+      hint.textContent = nextOpen ? `접기` : `펼치기`;
+      persistState();
+    }
+
+    function selectCategory(cat, btn) {
+      appState.selectedCategory = cat;
+      var chips = document.querySelectorAll('#category-chips .chip-btn');
+      chips.forEach(function (el) {
+        el.setAttribute('aria-pressed', el === btn ? 'true' : 'false');
+      });
+    }
+
+    function applyQuickDate(offsetDays, btn) {
+      var d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      var dateInput = document.getElementById('input-date');
+      if (dateInput) dateInput.value = formatDateKey(d);
+      var group = btn ? btn.parentElement : null;
+      if (group) {
+        group.querySelectorAll('.chip-btn').forEach(function (el) {
+          el.setAttribute('aria-pressed', el === btn ? 'true' : 'false');
+        });
+      }
+    }
+
+    function clearQuickDateSelection() {
+      var buttons = document.querySelectorAll('[data-offset]');
+      buttons.forEach(function (el) {
+        el.setAttribute('aria-pressed', 'false');
+      });
+    }
+
+    function selectDuration(mins, btn) {
+      appState.selectedDuration = mins;
+      var durInput = document.getElementById('input-duration');
+      var hint = document.getElementById('duration-preview-hint');
+      if (durInput) {
+        durInput.value = mins > 0 ? String(mins) : '';
+      }
+      if (hint) {
+        hint.textContent = mins > 0
+          ? `${formatDurationMinutes(mins)} 기준으로 여유 시간 산정`
+          : `미입력 시 기본 30분으로 여유 시간 산정`;
+      }
+      var group = btn ? btn.parentElement : null;
+      if (group) {
+        group.querySelectorAll('.chip-btn').forEach(function (el) {
+          el.setAttribute('aria-pressed', el === btn ? 'true' : 'false');
+        });
+      }
+    }
+
+    function onCustomDurationInput() {
+      var durInput = document.getElementById('input-duration');
+      var hint = document.getElementById('duration-preview-hint');
+      if (!durInput) return;
+      var val = parseInt(durInput.value, 10);
+      appState.selectedDuration = isNaN(val) || val <= 0 ? 0 : val;
+      document.querySelectorAll('[data-mins]').forEach(function (el) {
+        var m = parseInt(el.getAttribute('data-mins'), 10);
+        el.setAttribute('aria-pressed', m === appState.selectedDuration ? 'true' : 'false');
+      });
+      if (hint) {
+        hint.textContent = appState.selectedDuration > 0
+          ? `${formatDurationMinutes(appState.selectedDuration)} 기준으로 여유 시간 산정`
+          : `미입력 시 기본 30분으로 여유 시간 산정`;
+      }
+    }
+
+    function handleAddTask(event) {
+      event.preventDefault();
+      var titleEl = document.getElementById('input-title');
+      var errEl = document.getElementById('title-error');
+      var dateEl = document.getElementById('input-date');
+      var timeEl = document.getElementById('input-time');
+      var durEl = document.getElementById('input-duration');
+      if (!titleEl || !dateEl || !timeEl) return;
+
+      var title = titleEl.value.trim();
+      if (!title) {
+        titleEl.classList.add('is-error');
+        if (errEl) errEl.hidden = false;
+        titleEl.focus();
+        return;
+      }
+      titleEl.classList.remove('is-error');
+      if (errEl) errEl.hidden = true;
+
+      var dueDate = dateEl.value || getTodayStr();
+      var dueTime = timeEl.value || `23:59`;
+      var parsedDur = durEl ? parseInt(durEl.value, 10) : appState.selectedDuration;
+      var hasExplicitDur = !isNaN(parsedDur) && parsedDur > 0;
+
+      var newTask = {
+        id: `t_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        title: title,
+        category: appState.selectedCategory || `기타`,
+        dueDate: dueDate,
+        dueTime: dueTime,
+        durationMinutes: hasExplicitDur ? parsedDur : 30,
+        isDurationEstimated: !hasExplicitDur,
+        completed: false,
+        completedAt: null,
+        createdAt: new Date().toISOString()
+      };
+
+      appState.tasks.push(newTask);
+      titleEl.value = '';
+      if (dueDate) {
+        appState.selectedDate = dueDate;
+      }
+      renderAll();
+      persistState();
+      showToast(`‘${title}’ 일정이 우선순위 목록에 반영되었습니다.`);
+    }
+
+    function toggleTaskComplete(taskId) {
+      var task = appState.tasks.find(function (t) { return t.id === taskId; });
+      if (!task) return;
+
+      if (!task.completed) {
+        var card = document.querySelector(`[data-task-id="${taskId}"]`);
+        if (card) {
+          card.classList.add('is-completing');
+          setTimeout(function () {
+            task.completed = true;
+            task.completedAt = new Date().toISOString();
+            renderAll();
+            persistState();
+            showToast(`완료 처리되었습니다: ${task.title}`);
+          }, 180);
+          return;
+        }
+        task.completed = true;
+        task.completedAt = new Date().toISOString();
+        showToast(`완료 처리되었습니다: ${task.title}`);
+      } else {
+        task.completed = false;
+        task.completedAt = null;
+        showToast(`할 일 목록으로 다시 복원했습니다.`);
+      }
+      renderAll();
+      persistState();
+    }
+
+    function completeHeroTask() {
+      if (heroTaskId) {
+        toggleTaskComplete(heroTaskId);
+      }
+    }
+
+    function deleteTask(taskId) {
+      var idx = appState.tasks.findIndex(function (t) { return t.id === taskId; });
+      if (idx === -1) return;
+      var removed = appState.tasks[idx];
+      appState.tasks.splice(idx, 1);
+      renderAll();
+      persistState();
+      showToast(`‘${removed.title}’ 일정을 삭제했습니다.`);
+    }
+
+    function toggleCompletedList() {
+      appState.completedExpanded = !appState.completedExpanded;
+      renderCompletedSection();
+      persistState();
+    }
+
+    function clearCompletedTasks(btn) {
+      if (btn.dataset.armed !== 'true') {
+        btn.dataset.armed = 'true';
+        btn.textContent = `정말 비울까요? 한 번 더 탭`;
+        setTimeout(function () {
+          if (btn.dataset.armed === 'true') {
+            btn.dataset.armed = 'false';
+            btn.textContent = `완료 목록 비우기`;
+          }
+        }, 3500);
+        return;
+      }
+      btn.dataset.armed = 'false';
+      btn.textContent = `완료 목록 비우기`;
+      appState.tasks = appState.tasks.filter(function (t) { return !t.completed; });
+      renderAll();
+      persistState();
+      showToast(`완료된 항목을 모두 정리했습니다.`);
+    }
+
+    function resetAllData(btn) {
+      if (btn.dataset.armed !== 'true') {
+        btn.dataset.armed = 'true';
+        btn.textContent = `모든 일정 삭제? 한 번 더 탭`;
+        setTimeout(function () {
+          if (btn.dataset.armed === 'true') {
+            btn.dataset.armed = 'false';
+            btn.textContent = `전체 초기화`;
+          }
+        }, 3500);
+        return;
+      }
+      btn.dataset.armed = 'false';
+      btn.textContent = `전체 초기화`;
+      appState.tasks = [];
+      appState.completedExpanded = false;
+      renderAll();
+      persistState();
+      showToast(`모든 일정을 초기화했습니다.`);
+    }
+
+    function switchView(viewName) {
+      appState.activeView = viewName;
+      var tabs = [`priority`, `today`, `calendar`];
+      tabs.forEach(function (name) {
+        var tabEl = document.getElementById(`tab-${name}`);
+        var viewEl = document.getElementById(`view-${name}`);
+        var active = name === viewName;
+        if (tabEl) tabEl.setAttribute('aria-selected', active ? 'true' : 'false');
+        if (viewEl) viewEl.hidden = !active;
+      });
+      renderAll();
+      persistState();
+    }
+
+    function focusNewTaskInput() {
+      toggleComposer(true);
+      var titleEl = document.getElementById('input-title');
+      if (titleEl) {
+        titleEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        titleEl.focus();
+      }
+    }
+
+    function openComposerForDate(dateStr) {
+      toggleComposer(true);
+      var dateInput = document.getElementById('input-date');
+      if (dateInput && dateStr) {
+        dateInput.value = dateStr;
+        clearQuickDateSelection();
+      }
+      focusNewTaskInput();
+    }
+
+    function openComposerForSelectedDate() {
+      openComposerForDate(appState.selectedDate || getTodayStr());
+    }
+
+    function shiftCalendarMonth(delta) {
+      var d = new Date(appState.calYear, appState.calMonth + delta, 1);
+      appState.calYear = d.getFullYear();
+      appState.calMonth = d.getMonth();
+      renderCalendarView();
+      persistState();
+    }
+
+    function jumpCalendarToday() {
+      var now = new Date();
+      appState.calYear = now.getFullYear();
+      appState.calMonth = now.getMonth();
+      appState.selectedDate = formatDateKey(now);
+      renderCalendarView();
+      persistState();
+    }
+
+    function selectCalendarDate(dateStr) {
+      appState.selectedDate = dateStr;
+      var p = parseDateKey(dateStr);
+      appState.calYear = p.year;
+      appState.calMonth = p.month;
+      renderCalendarView();
+      persistState();
+    }
+
+    function loadSampleTasks() {
+      var now = new Date();
+      var plus2h = new Date(now.getTime() + 2 * 3600 * 1000);
+      var plus6h = new Date(now.getTime() + 6 * 3600 * 1000);
+      var tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      var fourDays = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 4);
+
+      var samples = [
+        {
+          id: `sample_1_${Date.now()}`,
+          title: `운영체제 CPU 스케줄링 요약 제출`,
+          category: `과제·시험`,
+          dueDate: formatDateKey(plus2h),
+          dueTime: `${pad2(plus2h.getHours())}:${pad2(plus2h.getMinutes())}`,
+          durationMinutes: 90,
+          isDurationEstimated: false,
+          completed: false,
+          completedAt: null,
+          createdAt: now.toISOString()
+        },
+        {
+          id: `sample_2_${Date.now() + 1}`,
+          title: `전공 논문 초록 핵심 정리`,
+          category: `전공·수업`,
+          dueDate: formatDateKey(plus6h),
+          dueTime: `${pad2(plus6h.getHours())}:${pad2(plus6h.getMinutes())}`,
+          durationMinutes: 45,
+          isDurationEstimated: false,
+          completed: false,
+          completedAt: null,
+          createdAt: now.toISOString()
+        },
+        {
+          id: `sample_3_${Date.now() + 2}`,
+          title: `약국 처방전 수령 및 병원 예약`,
+          category: `생활·루틴`,
+          dueDate: formatDateKey(tomorrow),
+          dueTime: `18:00`,
+          durationMinutes: 30,
+          isDurationEstimated: false,
+          completed: false,
+          completedAt: null,
+          createdAt: now.toISOString()
+        },
+        {
+          id: `sample_4_${Date.now() + 3}`,
+          title: `주간 팀 회의 발표 슬라이드 초안`,
+          category: `업무·회의`,
+          dueDate: formatDateKey(fourDays),
+          dueTime: `15:00`,
+          durationMinutes: 120,
+          isDurationEstimated: false,
+          completed: false,
+          completedAt: null,
+          createdAt: now.toISOString()
+        }
+      ];
+
+      appState.tasks = appState.tasks.concat(samples);
+      renderAll();
+      persistState();
+      showToast(`예시 일정 4건이 여유 시간 순으로 자동 정렬되었습니다.`);
+    }
+
+    function exportTasksCsv() {
+      var sorted = getSortedActiveTasks();
+      var completed = appState.tasks.filter(function (t) { return t.completed; });
+      var lines = [`상태,우선순위,카테고리,제목,마감일,마감시각,예상소요분`];
+
+      sorted.forEach(function (item) {
+        var t = item.task;
+        var m = item.metrics;
+        lines.push([
+          `진행중`,
+          m.badgeText,
+          t.category,
+          `"${String(t.title).replace(/"/g, '""')}"`,
+          t.dueDate,
+          t.dueTime,
+          m.estMins
+        ].join(','));
+      });
+
+      completed.forEach(function (t) {
+        lines.push([
+          `완료`,
+          `완료`,
+          t.category,
+          `"${String(t.title).replace(/"/g, '""')}"`,
+          t.dueDate,
+          t.dueTime,
+          t.durationMinutes || 30
+        ].join(','));
+      });
+
+      var csvContent = `\uFEFF` + lines.join(`\n`);
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === 'function') {
+        window.notebookAppApi.triggerFileDownload({
+          content: csvContent,
+          contentType: 'text/csv',
+          encoding: 'UTF-8',
+          filename: `adhd-priority-tasks-${getTodayStr()}.csv`
+        });
+        showToast(`CSV 파일 내보내기를 시작했습니다.`);
+      } else {
+        showToast(`내보내기 기능이 현재 환경에서 지원되지 않습니다.`);
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, `&amp;`)
+        .replace(/</g, `&lt;`)
+        .replace(/>/g, `&gt;`)
+        .replace(/"/g, `&quot;`)
+        .replace(/'/g, `&#39;`);
+    }
+
+    function buildTaskCardHtml(task, metrics, isDone) {
+      var badgeClass = isDone
+        ? `badge-safe`
+        : metrics.level === `urgent`
+          ? `badge-urgent`
+          : metrics.level === `soon`
+            ? `badge-soon`
+            : `badge-safe`;
+
+      var statusBadge = isDone ? `완료됨` : metrics.badgeText;
+      var estLabel = task.isDurationEstimated
+        ? `약 ${metrics.estMins}분(기본)`
+        : formatDurationMinutes(metrics.estMins);
+
+      return `
+        <li class="task-card ${isDone ? 'is-done' : ''}" data-task-id="${escapeHtml(task.id)}">
+          <button
+            type="button"
+            class="check-btn"
+            role="checkbox"
+            aria-checked="${isDone ? 'true' : 'false'}"
+            aria-label="${escapeHtml(task.title)} ${isDone ? '완료 해제' : '완료 처리'}"
+            onclick="toggleTaskComplete('${escapeHtml(task.id)}')"
+          >
+            <span class="check-box">
+              ${isDone ? '<i data-lucide="check" aria-hidden="true"></i>' : ''}
+            </span>
+          </button>
+
+          <div class="task-body">
+            <div class="task-badges">
+              <span class="badge ${badgeClass}">${escapeHtml(statusBadge)}</span>
+              <span class="badge badge-category">${escapeHtml(task.category)}</span>
+              ${!isDone ? `<span class="badge badge-dday">${escapeHtml(metrics.ddayText)}</span>` : ''}
+            </div>
+            <p class="task-title">${escapeHtml(task.title)}</p>
+            <div class="task-meta">
+              <span class="task-meta-item">
+                <i data-lucide="calendar" aria-hidden="true"></i>
+                <span>${escapeHtml(formatShortDateTime(task.dueDate, task.dueTime))}</span>
+              </span>
+              <span class="task-meta-item">
+                <i data-lucide="clock" aria-hidden="true"></i>
+                <span>소요 ${escapeHtml(estLabel)}</span>
+              </span>
+              ${!isDone ? `<span class="task-meta-item">· ${escapeHtml(metrics.slackText)}</span>` : ''}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            class="icon-action-btn"
+            aria-label="${escapeHtml(task.title)} 삭제"
+            onclick="deleteTask('${escapeHtml(task.id)}')"
+          >
+            <i data-lucide="trash-2" aria-hidden="true"></i>
+          </button>
+        </li>
+      `;
+    }
+
+    function renderCompletedSection() {
+      var section = document.getElementById('completed-section');
+      var list = document.getElementById('completed-list');
+      var label = document.getElementById('completed-count-label');
+      var btn = document.getElementById('toggle-completed-btn');
+      if (!section || !list || !label || !btn) return;
+
+      var completed = appState.tasks
+        .filter(function (t) { return t.completed; })
+        .sort(function (a, b) {
+          return (b.completedAt || '').localeCompare(a.completedAt || '');
+        });
+
+      if (completed.length === 0) {
+        section.hidden = true;
+        list.innerHTML = '';
+        return;
+      }
+
+      section.hidden = false;
+      label.textContent = `완료한 일 (${completed.length})`;
+      btn.setAttribute('aria-expanded', appState.completedExpanded ? 'true' : 'false');
+      list.hidden = !appState.completedExpanded;
+
+      if (appState.completedExpanded) {
+        var now = new Date();
+        var todayStartMs = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+        var todayStr = formatDateKey(now);
+        list.innerHTML = completed.map(function (t) {
+          var m = computePriorityMetrics(t, now.getTime(), todayStartMs, todayStr);
+          return buildTaskCardHtml(t, m, true);
+        }).join('');
+      } else {
+        list.innerHTML = '';
+      }
+    }
+
+    function renderPriorityView(sortedActive) {
+      var listEl = document.getElementById('priority-list');
+      var emptyEl = document.getElementById('priority-empty');
+      if (!listEl || !emptyEl) return;
+
+      if (sortedActive.length === 0) {
+        emptyEl.hidden = false;
+        listEl.innerHTML = '';
+      } else {
+        emptyEl.hidden = true;
+        listEl.innerHTML = sortedActive.map(function (item) {
+          return buildTaskCardHtml(item.task, item.metrics, false);
+        }).join('');
+      }
+      renderCompletedSection();
+    }
+
+    function renderTodayView(sortedActive, todayStr) {
+      var heroEl = document.getElementById('today-focus-hero');
+      var heroTitle = document.getElementById('hero-task-title');
+      var heroMeta = document.getElementById('hero-task-meta');
+      var emptyEl = document.getElementById('today-empty');
+      var listEl = document.getElementById('today-list');
+      if (!heroEl || !emptyEl || !listEl) return;
+
+      var todayItems = sortedActive.filter(function (item) {
+        return item.task.dueDate <= todayStr || item.metrics.level === `urgent`;
+      });
+
+      if (todayItems.length === 0) {
+        heroTaskId = null;
+        heroEl.hidden = true;
+        emptyEl.hidden = false;
+        listEl.innerHTML = '';
+        return;
+      }
+
+      emptyEl.hidden = true;
+      var first = todayItems[0];
+      heroTaskId = first.task.id;
+      heroEl.hidden = false;
+
+      if (heroTitle) {
+        heroTitle.textContent = first.task.title;
+      }
+      if (heroMeta) {
+        var badgeClass = first.metrics.level === `urgent`
+          ? `badge-urgent`
+          : first.metrics.level === `soon`
+            ? `badge-soon`
+            : `badge-safe`;
+        heroMeta.innerHTML = `
+          <span class="badge ${badgeClass}">${escapeHtml(first.metrics.badgeText)}</span>
+          <span class="badge badge-category">${escapeHtml(first.task.category)}</span>
+          <span>${escapeHtml(formatShortDateTime(first.task.dueDate, first.task.dueTime))} 마감 · ${escapeHtml(first.metrics.slackText)}</span>
+        `;
+      }
+
+      var rest = todayItems.slice(1);
+      listEl.innerHTML = rest.map(function (item) {
+        return buildTaskCardHtml(item.task, item.metrics, false);
+      }).join('');
+    }
+
+    function renderCalendarView() {
+      var monthLabel = document.getElementById('cal-month-label');
+      var gridEl = document.getElementById('cal-grid');
+      var selectedTitle = document.getElementById('cal-selected-title');
+      var dayEmpty = document.getElementById('cal-day-empty');
+      var dayList = document.getElementById('cal-day-list');
+      if (!monthLabel || !gridEl || !selectedTitle || !dayEmpty || !dayList) return;
+
+      var year = appState.calYear;
+      var month = appState.calMonth;
+      monthLabel.textContent = `${year}년 ${month + 1}월`;
+
+      var todayStr = getTodayStr();
+      if (!appState.selectedDate) appState.selectedDate = todayStr;
+
+      var now = new Date();
+      var nowMs = now.getTime();
+      var todayStartMs = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+
+      var byDate = {};
+      appState.tasks.forEach(function (t) {
+        if (!byDate[t.dueDate]) byDate[t.dueDate] = [];
+        byDate[t.dueDate].push({
+          task: t,
+          metrics: computePriorityMetrics(t, nowMs, todayStartMs, todayStr)
+        });
+      });
+
+      var firstDay = new Date(year, month, 1);
+      var startWeekday = firstDay.getDay();
+      var daysInMonth = new Date(year, month + 1, 0).getDate();
+      var prevMonthDays = new Date(year, month, 0).getDate();
+
+      var cells = [];
+      for (var i = startWeekday - 1; i >= 0; i--) {
+        var pd = new Date(year, month - 1, prevMonthDays - i);
+        cells.push({ dateStr: formatDateKey(pd), dayNum: pd.getDate(), outside: true });
+      }
+      for (var d = 1; d <= daysInMonth; d++) {
+        var cd = new Date(year, month, d);
+        cells.push({ dateStr: formatDateKey(cd), dayNum: d, outside: false });
+      }
+      while (cells.length % 7 !== 0) {
+        var nextIdx = cells.length - (startWeekday + daysInMonth) + 1;
+        var nd = new Date(year, month + 1, nextIdx);
+        cells.push({ dateStr: formatDateKey(nd), dayNum: nd.getDate(), outside: true });
+      }
+
+      gridEl.innerHTML = cells.map(function (cell) {
+        var items = (byDate[cell.dateStr] || []).filter(function (x) { return !x.task.completed; });
+        var dotsHtml = items.slice(0, 3).map(function (x) {
+          return `<span class="cal-dot ${x.metrics.level}"></span>`;
+        }).join('');
+        var cls = [`cal-day`];
+        if (cell.outside) cls.push(`is-outside`);
+        if (cell.dateStr === todayStr) cls.push(`is-today`);
+        if (cell.dateStr === appState.selectedDate) cls.push(`is-selected`);
+        var ariaLabel = `${cell.dateStr} (${items.length}건)`;
+        return `
+          <button
+            type="button"
+            class="${cls.join(' ')}"
+            aria-label="${escapeHtml(ariaLabel)}"
+            aria-pressed="${cell.dateStr === appState.selectedDate ? 'true' : 'false'}"
+            onclick="selectCalendarDate('${cell.dateStr}')"
+          >
+            <span class="cal-day-num">${cell.dayNum}</span>
+            <span class="cal-dots">${dotsHtml}</span>
+          </button>
+        `;
+      }).join('');
+
+      var sp = parseDateKey(appState.selectedDate);
+      selectedTitle.textContent = `${sp.month + 1}월 ${sp.day}일 일정`;
+
+      var selectedItems = (byDate[appState.selectedDate] || []).sort(function (a, b) {
+        if (a.task.completed !== b.task.completed) return a.task.completed ? 1 : -1;
+        return a.metrics.slackMs - b.metrics.slackMs;
+      });
+
+      if (selectedItems.length === 0) {
+        dayEmpty.hidden = false;
+        dayList.innerHTML = '';
+      } else {
+        dayEmpty.hidden = true;
+        dayList.innerHTML = selectedItems.map(function (item) {
+          return buildTaskCardHtml(item.task, item.metrics, item.task.completed);
+        }).join('');
+      }
+    }
+
+    function renderAll() {
+      var now = new Date();
+      var todayStr = formatDateKey(now);
+
+      var dateLabel = document.getElementById('today-date-label');
+      if (dateLabel) {
+        dateLabel.textContent = getKoreanDateDisplay(now);
+      }
+
+      var sortedActive = getSortedActiveTasks();
+      var urgentOrSoonCount = sortedActive.filter(function (item) {
+        return item.metrics.level === `urgent` || item.metrics.level === `soon`;
+      }).length;
+
+      var todayAll = appState.tasks.filter(function (t) {
+        return t.dueDate === todayStr || (!t.completed && t.dueDate < todayStr);
+      });
+      var todayCompleted = todayAll.filter(function (t) { return t.completed; }).length;
+      var todayActiveCount = sortedActive.filter(function (item) {
+        return item.task.dueDate <= todayStr || item.metrics.level === `urgent`;
+      }).length;
+
+      var elUrgent = document.getElementById('stat-urgent-count');
+      var elTodayRatio = document.getElementById('stat-today-ratio');
+      var elTotalActive = document.getElementById('stat-total-active');
+      if (elUrgent) elUrgent.textContent = String(urgentOrSoonCount);
+      if (elTodayRatio) elTodayRatio.textContent = `${todayCompleted} / ${todayAll.length}`;
+      if (elTotalActive) elTotalActive.textContent = `전체 남은 일 ${sortedActive.length}건`;
+
+      var cPriority = document.getElementById('count-priority');
+      var cToday = document.getElementById('count-today');
+      var cCal = document.getElementById('count-calendar');
+      if (cPriority) cPriority.textContent = String(sortedActive.length);
+      if (cToday) cToday.textContent = String(todayActiveCount);
+      if (cCal) cCal.textContent = String(sortedActive.length);
+
+      renderPriorityView(sortedActive);
+      renderTodayView(sortedActive, todayStr);
+      renderCalendarView();
+
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    }
+
+    async function initApp() {
+      var now = new Date();
+      var todayStr = formatDateKey(now);
+      appState.calYear = now.getFullYear();
+      appState.calMonth = now.getMonth();
+      appState.selectedDate = todayStr;
+
+      var dateInput = document.getElementById('input-date');
+      if (dateInput) dateInput.value = todayStr;
+
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === 'function') {
+          var saved = await window.notebookAppApi.getAppState();
+          if (saved && Array.isArray(saved.tasks)) {
+            appState.tasks = saved.tasks;
+            if (saved.activeView) appState.activeView = saved.activeView;
+            if (typeof saved.composerOpen === 'boolean') appState.composerOpen = saved.composerOpen;
+            if (typeof saved.completedExpanded === 'boolean') appState.completedExpanded = saved.completedExpanded;
+            if (saved.selectedDate) appState.selectedDate = saved.selectedDate;
+            if (typeof saved.calYear === 'number') appState.calYear = saved.calYear;
+            if (typeof saved.calMonth === 'number') appState.calMonth = saved.calMonth;
+          }
+        }
+      } catch (e) {
+        // Fallback safely to fresh state
+      }
+
+      // Sync UI controls with restored state
+      var form = document.getElementById('composer-form');
+      var btn = document.getElementById('composer-toggle-btn');
+      var hint = document.getElementById('composer-toggle-hint');
+      if (form && btn && hint) {
+        form.hidden = !appState.composerOpen;
+        btn.setAttribute('aria-expanded', appState.composerOpen ? 'true' : 'false');
+        hint.textContent = appState.composerOpen ? `접기` : `펼치기`;
+      }
+
+      var tabs = [`priority`, `today`, `calendar`];
+      tabs.forEach(function (name) {
+        var tabEl = document.getElementById(`tab-${name}`);
+        var viewEl = document.getElementById(`view-${name}`);
+        var active = name === appState.activeView;
+        if (tabEl) tabEl.setAttribute('aria-selected', active ? 'true' : 'false');
+        if (viewEl) viewEl.hidden = !active;
+      });
+
+      renderAll();
+
+      // Keep slack time and D-Day updated every 60 seconds
+      setInterval(renderAll, 60000);
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === 'function') {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
